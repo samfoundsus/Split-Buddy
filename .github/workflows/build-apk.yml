@@ -40,14 +40,19 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Restore debug keystore
+      - name: Generate temporary debug keystore
         run: |
-          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
-            tr -d '[:space:]' < debug.keystore.base64 | base64 --decode > debug.keystore
-            echo "Restored debug.keystore from debug.keystore.base64."
-          elif [ ! -f debug.keystore ]; then
-            echo "::error::Neither debug.keystore nor debug.keystore.base64 was found."
-            exit 1
+          if [ ! -f "${GITHUB_WORKSPACE}/debug.keystore" ]; then
+            keytool -genkeypair \
+              -keystore "${GITHUB_WORKSPACE}/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "Generated temporary debug keystore at ${GITHUB_WORKSPACE}/debug.keystore."
           fi
 
       - name: Restore release keystore
