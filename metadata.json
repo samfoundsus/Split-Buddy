@@ -1,0 +1,6 @@
+{
+  "name": "Split Buddy",
+  "description": "Simple on-device expense splitter for groups with equal splits, member balances, and multi-currency support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

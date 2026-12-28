@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Split Buddy</string>
+    <string name="new_group">New group</string>
+    <string name="add_expense">Add expense</string>
+    <string name="edit_expense">Edit expense</string>
+    <string name="empty_groups_title">No groups yet</string>
+    <string name="empty_groups_body">Create a group for a trip, dinner, or shared home to start tracking expenses equally.</string>
+    <string name="empty_expenses_title">No expenses yet</string>
+    <string name="empty_expenses_body">Tap the button below to log your first expense and split it equally among members.</string>
+    <string name="empty_members_title">Add your crew</string>
+    <string name="empty_members_body">Add at least two people so you can log expenses and calculate who owes what.</string>
+    <string name="empty_balances_title">All square so far</string>
+    <string name="empty_balances_body">Add members and expenses to see each person\'s net balance here.</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="back">Back</string>
+    <string name="more_options">More options</string>
+</resources>
