@@ -32,7 +32,7 @@ jobs:
             SDK_MANAGER="$(command -v sdkmanager)"
           fi
           yes | "$SDK_MANAGER" --licenses > /dev/null || true
-          "$SDK_MANAGER" "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+          "$SDK_MANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
