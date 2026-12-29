@@ -96,6 +96,113 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
 
+      - name: Restore previous dex size baseline
+        id: prev-size
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: .ci-size-history/prev-dex-size.txt
+          key: size-history-${{ github.run_id }}
+          restore-keys: |
+            size-history-
+
+      - name: Generate release size report
+        continue-on-error: true
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKANALYZER="$SDK_ROOT/cmdline-tools/latest/bin/apkanalyzer"
+          if [ ! -x "$APKANALYZER" ]; then
+            APKANALYZER="$(command -v apkanalyzer)"
+          fi
+          APK="app/build/outputs/apk/release/app-release.apk"
+          MAPPING="app/build/outputs/mapping/release/mapping.txt"
+          REPORT="size-report.txt"
+
+          {
+            echo "=== Split Buddy Release Size Report ==="
+            echo "Commit: ${GITHUB_SHA:-unknown}"
+            echo "Run ID: ${GITHUB_RUN_ID:-local}"
+            echo ""
+            echo "--- APK Size ---"
+            echo "file-size: $($APKANALYZER apk file-size "$APK") bytes"
+            echo "download-size: $($APKANALYZER apk download-size "$APK") bytes"
+            echo ""
+            echo "--- Total DEX Size ---"
+            python3 -c 'import os, sys, textwrap, zipfile; exec(textwrap.dedent("""
+                  apk_path, prev_path = sys.argv[1], sys.argv[2]
+                  raw_total = comp_total = dex_count = 0
+                  with zipfile.ZipFile(apk_path) as z:
+                      for info in z.infolist():
+                          if info.filename.endswith(".dex"):
+                              raw_total += info.file_size
+                              comp_total += info.compress_size
+                              dex_count += 1
+                  print(f"dex_files: {dex_count}")
+                  print(f"dex_total_uncompressed_bytes: {raw_total}")
+                  print(f"dex_total_compressed_bytes: {comp_total}")
+                  if os.path.exists(prev_path):
+                      prev = open(prev_path).read().strip()
+                      if prev.isdigit():
+                          prev_val = int(prev)
+                          print(f"previous_dex_total_uncompressed_bytes: {prev_val}")
+                          print(f"dex_delta_uncompressed_bytes: {raw_total - prev_val:+d}")
+                      else:
+                          print("previous_dex_total_uncompressed_bytes: unavailable")
+                  else:
+                      print("previous_dex_total_uncompressed_bytes: unavailable")
+                  os.makedirs(os.path.dirname(prev_path), exist_ok=True)
+                  with open(prev_path, "w") as out:
+                      out.write(str(raw_total))
+              """))' "$APK" ".ci-size-history/prev-dex-size.txt"
+            echo ""
+            echo "--- Top 30 Packages by Defined DEX Size ---"
+            if [ -f "$MAPPING" ]; then
+              "$APKANALYZER" dex packages --proguard-mappings "$MAPPING" "$APK" > /tmp/dex-packages.txt
+            else
+              "$APKANALYZER" dex packages "$APK" > /tmp/dex-packages.txt
+            fi
+            python3 -c 'import sys, textwrap; exec(textwrap.dedent("""
+                  rows = []
+                  with open(sys.argv[1]) as f:
+                      for line in f:
+                          parts = line.rstrip("\\n").split("\\t")
+                          if len(parts) != 4:
+                              continue
+                          toks = parts[0].split()
+                          if len(toks) == 3 and toks[0] == "P" and toks[1] == "d":
+                              name = parts[3]
+                              if name != "<TOTAL>":
+                                  rows.append((int(parts[2]), int(toks[2]), name))
+                  rows.sort(reverse=True)
+                  for size_b, defined_methods, name in rows[:30]:
+                      print(f"{size_b:10d} B  {defined_methods:6d} defined  {name}")
+              """))' /tmp/dex-packages.txt
+            rm -f /tmp/dex-packages.txt
+            echo ""
+            echo "--- Top 20 Files in APK by Uncompressed Size ---"
+            python3 -c 'import sys, textwrap, zipfile; exec(textwrap.dedent("""
+                  with zipfile.ZipFile(sys.argv[1]) as z:
+                      entries = sorted(z.infolist(), key=lambda i: i.file_size, reverse=True)[:20]
+                      for i in entries:
+                          print(f"{i.file_size:10d} B raw  {i.compress_size:10d} B comp  {i.filename}")
+              """))' "$APK"
+          } | tee "$REPORT"
+
+      - name: Save dex size baseline for future runs
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .ci-size-history/prev-dex-size.txt
+          key: size-history-${{ github.run_id }}
+
+      - name: Upload size report artifact
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: size-report.txt
+          path: size-report.txt
+          if-no-files-found: warn
+
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
