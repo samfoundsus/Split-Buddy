@@ -33,7 +33,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.samfoundsus.splitbuddy.R
@@ -163,9 +162,7 @@ fun MembersTab(
                         Text(
                             text = member.name,
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         if (memberBalance != null && (memberBalance.totalPaidMinor > 0 || memberBalance.totalShareMinor > 0)) {
                             Spacer(modifier = Modifier.height(2.dp))
@@ -192,9 +189,7 @@ fun MembersTab(
                             Text(
                                 text = "UPI: ${member.upiId}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                     }

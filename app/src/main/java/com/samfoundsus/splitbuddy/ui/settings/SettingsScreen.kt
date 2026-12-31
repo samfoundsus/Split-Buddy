@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -23,14 +24,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,11 +38,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samfoundsus.splitbuddy.BuildConfig
@@ -63,8 +60,10 @@ import com.samfoundsus.splitbuddy.ui.components.ExpressiveIconButton
 import com.samfoundsus.splitbuddy.ui.components.ExpressiveLoadingIndicator
 import com.samfoundsus.splitbuddy.ui.components.ExpressiveSwitch
 import com.samfoundsus.splitbuddy.ui.components.ExpressiveWavyProgress
+import com.samfoundsus.splitbuddy.ui.components.CompactTopActionBar
 import com.samfoundsus.splitbuddy.ui.components.GroupedCardRow
 import com.samfoundsus.splitbuddy.ui.components.GroupedItemPosition
+import com.samfoundsus.splitbuddy.ui.components.ScreenTitleBlock
 import com.samfoundsus.splitbuddy.ui.components.SectionHeader
 import com.samfoundsus.splitbuddy.ui.theme.ContrastLevel
 import kotlinx.coroutines.Dispatchers
@@ -89,7 +88,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var showBackupSheet by remember { mutableStateOf(false) }
     var isWorkingBackup by remember { mutableStateOf(false) }
@@ -152,21 +150,13 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            LargeTopAppBar(
-                title = {
-                    Text(
-                        text = "Settings",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
+            CompactTopActionBar(
+                containerColor = MaterialTheme.colorScheme.surface,
                 navigationIcon = {
                     ExpressiveIconButton(
                         onClick = onBackClick,
@@ -174,14 +164,7 @@ fun SettingsScreen(
                         contentDescription = stringResource(R.string.back),
                         modifier = Modifier.testTag("settings_back_button")
                     )
-                },
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
-                )
+                }
             )
         }
     ) { innerPadding ->
@@ -204,9 +187,15 @@ fun SettingsScreen(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
+                    item(key = "settings_title") {
+                        ScreenTitleBlock(
+                            title = "Settings",
+                            horizontalPadding = 0.dp
+                        )
+                    }
                     // Appearance
                     item(key = "section_appearance") {
                         SectionHeader("Appearance")
@@ -284,7 +273,9 @@ fun SettingsScreen(
                                             val avail = updateResult as UpdateCheckResult.Available
                                             TextButton(
                                                 onClick = { openUrl(avail.downloadUrl) },
-                                                modifier = Modifier.testTag("update_now_button")
+                                                modifier = Modifier
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("update_now_button")
                                             ) {
                                                 Text(
                                                     text = "Update",

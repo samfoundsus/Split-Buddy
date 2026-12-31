@@ -16,14 +16,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -32,7 +36,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -42,7 +45,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,12 +55,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,9 +75,11 @@ import com.samfoundsus.splitbuddy.ui.components.ExpressivePillButton
 import com.samfoundsus.splitbuddy.ui.components.ExpressiveWavyProgress
 import com.samfoundsus.splitbuddy.ui.components.GroupCategoryBadge
 import com.samfoundsus.splitbuddy.ui.components.GroupEditorSheet
+import com.samfoundsus.splitbuddy.ui.components.CompactTopActionBar
 import com.samfoundsus.splitbuddy.ui.components.LocalAnimatedContentScope
 import com.samfoundsus.splitbuddy.ui.components.LocalSharedTransitionScope
 import com.samfoundsus.splitbuddy.ui.components.MemberNameDialog
+import com.samfoundsus.splitbuddy.ui.components.ScreenTitleBlock
 import kotlinx.coroutines.launch
 
 @OptIn(
@@ -98,7 +99,6 @@ fun GroupScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var selectedTab by rememberSaveable { mutableStateOf(GroupTab.Expenses) }
     var showOverflowMenu by remember { mutableStateOf(false) }
@@ -160,7 +160,6 @@ fun GroupScreen(
     val spatialIntOffsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -179,12 +178,20 @@ fun GroupScreen(
                             selectedSettlementIds.isNotEmpty() -> selectedSettlementIds.size
                             else -> selectedMemberIds.size
                         }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(
+                                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                                    )
+                                )
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             shape = RoundedCornerShape(24.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier
@@ -229,24 +236,10 @@ fun GroupScreen(
                                 )
                             }
                         }
+                        }
                     } else {
-                        LargeTopAppBar(
-                            title = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    GroupCategoryBadge(
-                                        categoryKey = currentState.group.categoryIcon,
-                                        size = 34.dp
-                                    )
-                                    Text(
-                                        text = currentState.group.name,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            },
+                        CompactTopActionBar(
+                            containerColor = MaterialTheme.colorScheme.background,
                             navigationIcon = {
                                 ExpressiveIconButton(
                                     onClick = onBackClick,
@@ -264,7 +257,6 @@ fun GroupScreen(
                                     Text(
                                         text = currentState.group.currencyCode,
                                         style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                     )
@@ -319,12 +311,7 @@ fun GroupScreen(
                                         )
                                     }
                                 }
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.background,
-                                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
-                            ),
-                            scrollBehavior = scrollBehavior
+                            }
                         )
                     }
                 }
@@ -362,7 +349,7 @@ fun GroupScreen(
                                 }
                             },
                             modifier = Modifier
-                                .widthIn(max = 560.dp)
+                                .widthIn(max = 608.dp)
                                 .testTag(if (isMembersTab) "add_member_fab" else "add_expense_fab")
                         )
                     }
@@ -394,6 +381,18 @@ fun GroupScreen(
                             .fillMaxSize()
                             .widthIn(max = 640.dp)
                     ) {
+                        if (!inSelectionMode) {
+                            ScreenTitleBlock(
+                                title = state.group.name,
+                                leading = {
+                                    GroupCategoryBadge(
+                                        categoryKey = state.group.categoryIcon,
+                                        size = 42.dp
+                                    )
+                                }
+                            )
+                        }
+
                         AnimatedVisibility(visible = isExporting) {
                             ExpressiveWavyProgress(
                                 modifier = Modifier
@@ -442,7 +441,7 @@ fun GroupScreen(
                                             state.totalSpendMinor,
                                             state.group.currencyCode
                                         ),
-                                        style = MaterialTheme.typography.headlineLarge,
+                                        style = MaterialTheme.typography.displayMedium,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                 }
@@ -687,8 +686,10 @@ fun GroupScreen(
                                         pendingCurrencyChange = null
                                         viewModel.updateGroup(newName, newCurrency, newCategory)
                                     },
-                                    shape = RoundedCornerShape(24.dp),
-                                    modifier = Modifier.testTag("confirm_currency_change_button")
+                                    shape = RoundedCornerShape(28.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 56.dp)
+                                        .testTag("confirm_currency_change_button")
                                 ) {
                                     Text("Change & recalculate")
                                 }
@@ -800,8 +801,10 @@ fun GroupScreen(
             confirmButton = {
                 Button(
                     onClick = viewModel::dismissBlockedMembersDialog,
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier.testTag("dismiss_blocked_members_button")
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier
+                        .heightIn(min = 56.dp)
+                        .testTag("dismiss_blocked_members_button")
                 ) {
                     Text("Got it")
                 }

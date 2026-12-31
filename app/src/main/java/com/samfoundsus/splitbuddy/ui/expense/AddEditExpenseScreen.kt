@@ -48,8 +48,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
@@ -70,14 +68,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.samfoundsus.splitbuddy.R
@@ -98,6 +94,8 @@ import com.samfoundsus.splitbuddy.ui.components.ExpressivePillButton
 import com.samfoundsus.splitbuddy.ui.components.GroupedItemPosition
 import com.samfoundsus.splitbuddy.ui.components.MemberAvatar
 import com.samfoundsus.splitbuddy.ui.components.ReceiptViewerDialog
+import com.samfoundsus.splitbuddy.ui.components.CompactTopActionBar
+import com.samfoundsus.splitbuddy.ui.components.ScreenTitleBlock
 import com.samfoundsus.splitbuddy.ui.components.SearchableCurrencyDropdown
 import com.samfoundsus.splitbuddy.ui.components.SectionHeader
 import com.samfoundsus.splitbuddy.ui.components.expenseCategoryIcon
@@ -153,30 +151,8 @@ fun AddEditExpenseScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = if (state.isEditing) {
-                                stringResource(R.string.edit_expense)
-                            } else {
-                                stringResource(R.string.add_expense)
-                            },
-                            style = MaterialTheme.typography.headlineSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (state.groupName.isNotEmpty()) {
-                            Text(
-                                text = "${state.groupName} • base ${state.baseCurrencyCode}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                },
+            CompactTopActionBar(
+                containerColor = MaterialTheme.colorScheme.background,
                 navigationIcon = {
                     ExpressiveIconButton(
                         onClick = onDone,
@@ -195,10 +171,7 @@ fun AddEditExpenseScreen(
                             modifier = Modifier.testTag("delete_expense_button")
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                }
             )
         },
         bottomBar = {
@@ -221,7 +194,7 @@ fun AddEditExpenseScreen(
                             enabled = !state.isSaving && state.members.isNotEmpty(),
                             onClick = { viewModel.save(onSaved = onDone) },
                             modifier = Modifier
-                                .widthIn(max = 560.dp)
+                                .widthIn(max = 608.dp)
                                 .testTag("save_expense_button")
                         )
                     }
@@ -271,9 +244,23 @@ fun AddEditExpenseScreen(
                     .widthIn(max = 640.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
-                    .padding(top = 4.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                    .padding(top = 0.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                ScreenTitleBlock(
+                    title = if (state.isEditing) {
+                        stringResource(R.string.edit_expense)
+                    } else {
+                        stringResource(R.string.add_expense)
+                    },
+                    subtitle = if (state.groupName.isNotEmpty()) {
+                        "${state.groupName} • base ${state.baseCurrencyCode}"
+                    } else {
+                        null
+                    },
+                    horizontalPadding = 0.dp
+                )
+
                 // Hero Amount Input
                 Surface(
                     shape = RoundedCornerShape(28.dp),
@@ -300,10 +287,7 @@ fun AddEditExpenseScreen(
                         ) {
                             Text(
                                 text = currency.symbol,
-                                style = MaterialTheme.typography.displaySmall.copy(
-                                    fontSize = 34.sp,
-                                    fontWeight = FontWeight.Medium
-                                ),
+                                style = MaterialTheme.typography.displayMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -313,8 +297,6 @@ fun AddEditExpenseScreen(
                                 singleLine = true,
                                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                 textStyle = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 44.sp,
-                                    fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     textAlign = TextAlign.Start
                                 ),
@@ -331,10 +313,7 @@ fun AddEditExpenseScreen(
                                         if (state.amountInput.isEmpty()) {
                                             Text(
                                                 text = if (currency.decimals == 0) "0" else "0.00",
-                                                style = MaterialTheme.typography.displayLarge.copy(
-                                                    fontSize = 44.sp,
-                                                    fontWeight = FontWeight.Medium
-                                                ),
+                                                style = MaterialTheme.typography.displayLarge,
                                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(
                                                     alpha = 0.35f
                                                 )
@@ -556,7 +535,7 @@ fun AddEditExpenseScreen(
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 52.dp)
+                                .heightIn(min = 56.dp)
                                 .testTag("attach_receipt_button")
                         ) {
                             Row(
@@ -871,9 +850,7 @@ private fun MemberCustomSplitRow(
                 Text(
                     text = member.name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = when {

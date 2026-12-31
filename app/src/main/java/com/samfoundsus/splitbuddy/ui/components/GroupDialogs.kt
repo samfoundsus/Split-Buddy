@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -69,7 +70,7 @@ fun GroupEditorSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp)
                 .navigationBarsPadding()
         ) {
@@ -259,8 +260,10 @@ fun MemberNameDialog(
                         onConfirm(name.trim(), upiId.trim())
                     }
                 },
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.testTag("confirm_member_button")
+                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier
+                    .heightIn(min = 56.dp)
+                    .testTag("confirm_member_button")
             ) {
                 Text(confirmLabel)
             }
@@ -312,8 +315,10 @@ fun ConfirmDeleteDialog(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.testTag("confirm_delete_button")
+                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier
+                    .heightIn(min = 56.dp)
+                    .testTag("confirm_delete_button")
             ) {
                 Text(confirmLabel)
             }

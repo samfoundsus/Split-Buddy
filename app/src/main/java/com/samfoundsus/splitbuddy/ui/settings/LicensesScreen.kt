@@ -22,11 +22,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,16 +33,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.samfoundsus.splitbuddy.R
 import com.samfoundsus.splitbuddy.ui.components.AppIcons
+import com.samfoundsus.splitbuddy.ui.components.CompactTopActionBar
 import com.samfoundsus.splitbuddy.ui.components.ExpressiveIconButton
 import com.samfoundsus.splitbuddy.ui.components.GroupedCardRow
 import com.samfoundsus.splitbuddy.ui.components.GroupedItemPosition
+import com.samfoundsus.splitbuddy.ui.components.ScreenTitleBlock
 import com.samfoundsus.splitbuddy.ui.components.SectionHeader
 
 private data class LicenseNotice(
@@ -110,24 +108,15 @@ private val libraryNotices = listOf(
 fun LicensesScreen(
     onBackClick: () -> Unit
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var expandedId by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            LargeTopAppBar(
-                title = {
-                    Text(
-                        text = "Open source licenses",
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
+            CompactTopActionBar(
+                containerColor = MaterialTheme.colorScheme.surface,
                 navigationIcon = {
                     ExpressiveIconButton(
                         onClick = onBackClick,
@@ -135,14 +124,7 @@ fun LicensesScreen(
                         contentDescription = stringResource(R.string.back),
                         modifier = Modifier.testTag("licenses_back_button")
                     )
-                },
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
-                )
+                }
             )
         }
     ) { innerPadding ->
@@ -156,9 +138,15 @@ fun LicensesScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 640.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
+                item(key = "licenses_title") {
+                    ScreenTitleBlock(
+                        title = "Open source licenses",
+                        horizontalPadding = 0.dp
+                    )
+                }
                 item(key = "header_fonts") { SectionHeader("Typography") }
                 itemsIndexed(
                     items = fontNotices,
@@ -235,7 +223,7 @@ private fun LicenseItemRow(
                 ) {
                     Text(
                         text = notice.text,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

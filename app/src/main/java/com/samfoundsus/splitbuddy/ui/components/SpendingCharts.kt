@@ -42,8 +42,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.samfoundsus.splitbuddy.data.CurrencyFormatter
 import com.samfoundsus.splitbuddy.data.ExpenseCategory
@@ -193,8 +191,6 @@ fun SpendingBreakdownCard(
                                         text = slice.label,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
@@ -206,7 +202,6 @@ fun SpendingBreakdownCard(
                                     Text(
                                         text = CurrencyFormatter.formatMinor(slice.amountMinor, currencyCode),
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
@@ -302,7 +297,6 @@ private fun DonutChart(
             Text(
                 text = CurrencyFormatter.formatMinor(totalMinor, currencyCode),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )

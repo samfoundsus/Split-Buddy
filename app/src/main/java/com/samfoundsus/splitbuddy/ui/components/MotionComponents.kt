@@ -44,7 +44,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -133,7 +132,6 @@ fun MemberAvatar(
         Text(
             text = initials,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Medium,
             color = bgAccent,
             maxLines = 1
         )
@@ -198,7 +196,7 @@ fun EmptyStateIllustrationCard(
         modifier = modifier
             .fillMaxWidth()
             .widthIn(max = 420.dp)
-            .padding(horizontal = 24.dp, vertical = 24.dp),
+            .padding(horizontal = 16.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -242,9 +240,7 @@ fun EmptyStateIllustrationCard(
                 label = actionLabel,
                 icon = actionIcon,
                 onClick = onAction,
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .testTag(actionTestTag)
+                modifier = Modifier.testTag(actionTestTag)
             )
         }
     }

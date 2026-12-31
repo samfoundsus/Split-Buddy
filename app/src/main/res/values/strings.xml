@@ -4,7 +4,7 @@
     <string name="add_expense">Add expense</string>
     <string name="edit_expense">Edit expense</string>
     <string name="empty_groups_title">No groups yet</string>
-    <string name="empty_groups_body">Create a group for a trip, dinner, or shared home to start tracking expenses equally.</string>
+    <string name="empty_groups_body">Create a group for a trip, dinner, or shared home to start tracking expenses.</string>
     <string name="empty_expenses_title">No expenses yet</string>
     <string name="empty_expenses_body">Tap the button below to log your first expense and split it equally among members.</string>
     <string name="empty_members_title">Add your crew</string>

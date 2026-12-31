@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -143,8 +142,11 @@ fun SearchableCurrencyDropdown(
                         text = {
                             Text(
                                 text = "${currency.symbol}  ${currency.code} — ${currency.name}",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                                style = if (isSelected) {
+                                    MaterialTheme.typography.titleSmall
+                                } else {
+                                    MaterialTheme.typography.bodyLarge
+                                },
                                 color = if (isSelected) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
@@ -281,8 +283,7 @@ fun ExchangeRateConversionCard(
             ) {
                 Text(
                     text = "1 $fromCurrencyCode =",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
@@ -308,8 +309,7 @@ fun ExchangeRateConversionCard(
 
                 Text(
                     text = toCurrencyCode,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -335,7 +335,6 @@ fun ExchangeRateConversionCard(
                         Text(
                             text = "≈ ${CurrencyFormatter.formatMinor(convertedMinor, toCurrencyCode)}",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }

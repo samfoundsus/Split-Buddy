@@ -42,8 +42,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.samfoundsus.splitbuddy.R
@@ -167,8 +165,7 @@ fun BalancesTab(
                 ) {
                     Text(
                         text = "Settle up",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
@@ -314,23 +311,26 @@ private fun SuggestedSettlementCard(
             .fillMaxWidth()
             .testTag("settlement_suggestion_${suggestion.fromMember.id}_${suggestion.toMember.id}")
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text(
                         text = suggestion.fromMember.name,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     Icon(
@@ -343,42 +343,45 @@ private fun SuggestedSettlementCard(
                         text = suggestion.toMember.name,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                 }
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = CurrencyFormatter.formatMinor(suggestion.amountMinor, currencyCode),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
 
-            ExpressiveIconButton(
-                onClick = onQrClick,
-                icon = AppIcons.QrCode2,
-                contentDescription = "Show UPI QR code",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.testTag("upi_qr_${suggestion.fromMember.id}_${suggestion.toMember.id}")
-            )
-
-            Spacer(modifier = Modifier.width(4.dp))
-
-            FilledTonalButton(
-                onClick = onMarkPaidClick,
-                shape = RoundedCornerShape(24.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("mark_paid_${suggestion.fromMember.id}_${suggestion.toMember.id}")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "Mark paid",
-                    style = MaterialTheme.typography.labelLarge
+                ExpressiveIconButton(
+                    onClick = onQrClick,
+                    icon = AppIcons.QrCode2,
+                    contentDescription = "Show UPI QR code",
+                    tint = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    modifier = Modifier.testTag("upi_qr_${suggestion.fromMember.id}_${suggestion.toMember.id}")
                 )
+
+                FilledTonalButton(
+                    onClick = onMarkPaidClick,
+                    shape = RoundedCornerShape(28.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp)
+                        .testTag("mark_paid_${suggestion.fromMember.id}_${suggestion.toMember.id}")
+                ) {
+                    Text(
+                        text = "Mark paid",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
             }
         }
     }
@@ -462,9 +465,7 @@ private fun SettlementHistoryCard(
                 Text(
                     text = "$fromName paid $toName",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 val entryCurrency = item.settlement.currencyCode.ifBlank { currencyCode }
@@ -478,10 +479,8 @@ private fun SettlementHistoryCard(
                 }
                 Text(
                     text = metaParts.joinToString(" • "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -490,7 +489,6 @@ private fun SettlementHistoryCard(
             Text(
                 text = CurrencyFormatter.formatMinor(item.settlement.amountMinor, currencyCode),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
                 color = LocalBalanceColors.current.positive
             )
 
@@ -575,19 +573,15 @@ private fun BalanceCard(
                     Text(
                         text = balance.member.name,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     val paidStr = CurrencyFormatter.formatMinor(balance.totalPaidMinor, currencyCode)
                     val shareStr = CurrencyFormatter.formatMinor(balance.totalShareMinor, currencyCode)
                     Text(
                         text = "Paid $paidStr • Share $shareStr",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -608,7 +602,6 @@ private fun BalanceCard(
                                 includePlusSign = true
                             ),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
                             color = accentColor
                         )
                         Text(
