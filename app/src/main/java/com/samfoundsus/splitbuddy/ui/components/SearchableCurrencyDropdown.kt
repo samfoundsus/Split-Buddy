@@ -3,18 +3,15 @@ package com.samfoundsus.splitbuddy.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -147,7 +144,7 @@ fun SearchableCurrencyDropdown(
                             Text(
                                 text = "${currency.symbol}  ${currency.code} — ${currency.name}",
                                 style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
                                 color = if (isSelected) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
@@ -217,9 +214,8 @@ fun ExchangeRateConversionCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -252,7 +248,7 @@ fun ExchangeRateConversionCard(
                         )
                         Text(
                             text = statusText,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.bodySmall,
                             color = if (rateError != null) {
                                 MaterialTheme.colorScheme.error
                             } else {
@@ -263,24 +259,18 @@ fun ExchangeRateConversionCard(
                 }
 
                 if (isFetching) {
-                    CircularProgressIndicator(
-                        strokeWidth = 2.dp,
-                        modifier = Modifier
-                            .padding(end = 12.dp)
-                            .size(20.dp)
+                    ExpressiveLoadingIndicator(
+                        size = 28.dp,
+                        modifier = Modifier.padding(end = 10.dp)
                     )
                 } else {
-                    IconButton(
+                    ExpressiveIconButton(
                         onClick = onRefreshRate,
+                        icon = AppIcons.Refresh,
+                        contentDescription = "Refresh exchange rate",
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.testTag("refresh_rate_button")
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.Refresh,
-                            contentDescription = "Refresh exchange rate",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    )
                 }
             }
 
@@ -319,7 +309,7 @@ fun ExchangeRateConversionCard(
                 Text(
                     text = toCurrencyCode,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -344,8 +334,8 @@ fun ExchangeRateConversionCard(
                         )
                         Text(
                             text = "≈ ${CurrencyFormatter.formatMinor(convertedMinor, toCurrencyCode)}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
@@ -355,7 +345,7 @@ fun ExchangeRateConversionCard(
             if (rateError != null) {
                 Text(
                     text = rateError,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
             }

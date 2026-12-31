@@ -1,11 +1,11 @@
 package com.samfoundsus.splitbuddy.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,18 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -104,14 +100,14 @@ fun UpiQrSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp)
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -119,13 +115,13 @@ fun UpiQrSheet(
         ) {
             Text(
                 text = "Pay via UPI",
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
                 text = "${fromMember.name} → ${toMember.name}",
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
@@ -144,36 +140,32 @@ fun UpiQrSheet(
                             imageVector = AppIcons.QrCode2,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(36.dp)
                         )
                         Text(
                             text = "${toMember.name} doesn't have a saved UPI ID yet.",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleMedium,
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "Add their UPI ID in Members to generate a scannable payment QR code.",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Button(
+                        Spacer(modifier = Modifier.height(4.dp))
+                        ExpressivePillButton(
+                            label = "Add UPI ID",
                             onClick = {
                                 onDismiss()
                                 onEditReceiverUpi()
                             },
-                            shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("add_upi_id_button")
-                        ) {
-                            Text("Add UPI ID")
-                        }
+                            modifier = Modifier.testTag("add_upi_id_button")
+                        )
                     }
                 }
             } else if (confirmedInrMinor == null) {
-                // Non-INR: require user confirmation of converted INR amount BEFORE showing QR
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -185,12 +177,12 @@ fun UpiQrSheet(
                     ) {
                         Text(
                             text = "UPI only supports INR payments",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "Original amount: ${CurrencyFormatter.formatMinor(amountMinor, baseCurrencyCode)}. Confirm the converted INR amount below before showing the QR code.",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -220,7 +212,13 @@ fun UpiQrSheet(
                     CurrencyFormatter.convertMinor(amountMinor, baseCurrencyCode, "INR", it)
                 }
 
-                Button(
+                ExpressivePillButton(
+                    label = if (previewInr != null) {
+                        "Confirm ${CurrencyFormatter.formatMinor(previewInr, "INR")} & show QR"
+                    } else {
+                        "Confirm INR amount & show QR"
+                    },
+                    enabled = previewInr != null && previewInr > 0L && !isFetchingRate,
                     onClick = {
                         if (previewInr != null && previewInr > 0L) {
                             confirmedInrMinor = previewInr
@@ -228,21 +226,8 @@ fun UpiQrSheet(
                             rateError = "Enter a valid INR rate greater than 0"
                         }
                     },
-                    enabled = previewInr != null && previewInr > 0L && !isFetchingRate,
-                    shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .testTag("confirm_upi_inr_button")
-                ) {
-                    Text(
-                        text = if (previewInr != null) {
-                            "Confirm ${CurrencyFormatter.formatMinor(previewInr, "INR")} & show QR"
-                        } else {
-                            "Confirm INR amount & show QR"
-                        }
-                    )
-                }
+                    modifier = Modifier.testTag("confirm_upi_inr_button")
+                )
             } else {
                 val finalInrMinor = confirmedInrMinor!!
                 val upiUri = remember(toMember.upiId, toMember.name, finalInrMinor, fromMember.name) {
@@ -257,7 +242,7 @@ fun UpiQrSheet(
                     UpiQrGenerator.generateQrBitmap(upiUri, sizePx = 680)
                 }
 
-                // Always use white background with generous quiet zone so cameras scan reliably in dark mode
+                // White background with quiet zone is required so cameras scan reliably in dark mode
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = Color.White,
@@ -280,7 +265,7 @@ fun UpiQrSheet(
                                     .testTag("upi_qr_image")
                             )
                         } else {
-                            CircularProgressIndicator()
+                            ExpressiveLoadingIndicator(size = 40.dp)
                         }
                     }
                 }
@@ -289,7 +274,7 @@ fun UpiQrSheet(
                     Text(
                         text = CurrencyFormatter.formatMinor(finalInrMinor, "INR"),
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     if (!isInr) {
@@ -346,20 +331,20 @@ fun ExportSummarySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp)
                 .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = "Export summary",
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
@@ -368,49 +353,27 @@ fun ExportSummarySheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            AnimatedVisibility(visible = isExporting) {
+                ExpressiveWavyProgress()
+            }
+
             Spacer(modifier = Modifier.height(4.dp))
 
-            Button(
+            ExpressivePillButton(
+                label = if (isExporting) "Preparing..." else "Export as PDF",
+                icon = AppIcons.PictureAsPdf,
+                enabled = !isExporting,
                 onClick = onExportPdf,
-                enabled = !isExporting,
-                shape = RoundedCornerShape(22.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .testTag("export_pdf_button")
-            ) {
-                Icon(
-                    imageVector = AppIcons.PictureAsPdf,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = if (isExporting) "Preparing..." else "Export as PDF",
-                    style = MaterialTheme.typography.titleSmall
-                )
-            }
+                modifier = Modifier.testTag("export_pdf_button")
+            )
 
-            OutlinedButton(
-                onClick = onExportCsv,
+            ExpressiveOutlinedPillButton(
+                label = "Export as CSV",
+                icon = AppIcons.Description,
                 enabled = !isExporting,
-                shape = RoundedCornerShape(22.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .testTag("export_csv_button")
-            ) {
-                Icon(
-                    imageVector = AppIcons.Description,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Export as CSV",
-                    style = MaterialTheme.typography.titleSmall
-                )
-            }
+                onClick = onExportCsv,
+                modifier = Modifier.testTag("export_csv_button")
+            )
         }
     }
 }
@@ -427,7 +390,7 @@ fun ReceiptViewerDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.92f))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.94f))
         ) {
             AsyncImage(
                 model = file,

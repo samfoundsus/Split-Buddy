@@ -15,14 +15,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -129,20 +127,20 @@ fun RecordPaymentSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
                 .navigationBarsPadding()
         ) {
             Text(
                 text = "Mark paid",
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
@@ -164,7 +162,7 @@ fun RecordPaymentSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = fromMember.name,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -179,7 +177,7 @@ fun RecordPaymentSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = toMember.name,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -231,30 +229,26 @@ fun RecordPaymentSheet(
             )
 
             if (!needsConversion) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip(
+                    val fullStr = CurrencyFormatter.minorToEditableString(suggestedAmountMinor, baseCurrencyCode)
+                    ExpressiveChip(
+                        label = "Full (${CurrencyFormatter.formatMinor(suggestedAmountMinor, baseCurrencyCode)})",
+                        selected = amountInput == fullStr,
                         onClick = {
-                            amountInput = CurrencyFormatter.minorToEditableString(suggestedAmountMinor, baseCurrencyCode)
+                            amountInput = fullStr
                             amountError = null
-                        },
-                        label = {
-                            Text("Full (${CurrencyFormatter.formatMinor(suggestedAmountMinor, baseCurrencyCode)})")
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.height(48.dp)
+                        }
                     )
                     if (suggestedAmountMinor >= 2L) {
-                        AssistChip(
+                        val halfStr = CurrencyFormatter.minorToEditableString(halfMinor, baseCurrencyCode)
+                        ExpressiveChip(
+                            label = "Half (${CurrencyFormatter.formatMinor(halfMinor, baseCurrencyCode)})",
+                            selected = amountInput == halfStr,
                             onClick = {
-                                amountInput = CurrencyFormatter.minorToEditableString(halfMinor, baseCurrencyCode)
+                                amountInput = halfStr
                                 amountError = null
-                            },
-                            label = {
-                                Text("Half (${CurrencyFormatter.formatMinor(halfMinor, baseCurrencyCode)})")
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.height(48.dp)
+                            }
                         )
                     }
                 }
@@ -304,53 +298,39 @@ fun RecordPaymentSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.height(50.dp)
-                ) {
-                    Text("Cancel")
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = {
-                        val minor = CurrencyFormatter.parseToMinor(amountInput, entryCurrencyCode)
-                        val parsedRate = if (needsConversion) {
-                            rateInput.trim().toDoubleOrNull()?.takeIf { it > 0.0 && !it.isNaN() }
-                        } else {
-                            1.0
-                        }
-                        if (minor == null || minor <= 0L) {
-                            amountError = "Enter a valid payment amount"
-                        } else if (needsConversion && parsedRate == null) {
-                            rateError = "Enter a valid exchange rate greater than 0"
-                        } else {
-                            onConfirm(
-                                minor,
-                                entryCurrencyCode,
-                                parsedRate ?: 1.0,
-                                noteInput.trim(),
-                                System.currentTimeMillis()
-                            )
-                        }
-                    },
-                    shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier
-                        .height(50.dp)
-                        .testTag("confirm_payment_button")
-                ) {
-                    Icon(
-                        imageVector = AppIcons.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Record payment")
-                }
-            }
+            ExpressivePillButton(
+                label = "Record payment",
+                icon = AppIcons.Check,
+                onClick = {
+                    val minor = CurrencyFormatter.parseToMinor(amountInput, entryCurrencyCode)
+                    val parsedRate = if (needsConversion) {
+                        rateInput.trim().toDoubleOrNull()?.takeIf { it > 0.0 && !it.isNaN() }
+                    } else {
+                        1.0
+                    }
+                    if (minor == null || minor <= 0L) {
+                        amountError = "Enter a valid payment amount"
+                    } else if (needsConversion && parsedRate == null) {
+                        rateError = "Enter a valid exchange rate greater than 0"
+                    } else {
+                        onConfirm(
+                            minor,
+                            entryCurrencyCode,
+                            parsedRate ?: 1.0,
+                            noteInput.trim(),
+                            System.currentTimeMillis()
+                        )
+                    }
+                },
+                modifier = Modifier.testTag("confirm_payment_button")
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            ExpressiveOutlinedPillButton(
+                label = "Cancel",
+                onClick = onDismiss
+            )
         }
     }
 }
@@ -368,20 +348,20 @@ fun BackupRestoreSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp)
                 .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = "Backup & restore",
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
@@ -392,52 +372,26 @@ fun BackupRestoreSheet(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Button(
+            ExpressivePillButton(
+                label = "Backup to file",
+                icon = AppIcons.Download,
+                enabled = hasExistingData,
                 onClick = {
                     onDismiss()
                     onBackupClick()
                 },
-                enabled = hasExistingData,
-                shape = RoundedCornerShape(22.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .testTag("backup_data_button")
-            ) {
-                Icon(
-                    imageVector = AppIcons.Download,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Backup to file",
-                    style = MaterialTheme.typography.titleSmall
-                )
-            }
+                modifier = Modifier.testTag("backup_data_button")
+            )
 
-            OutlinedButton(
+            ExpressiveOutlinedPillButton(
+                label = "Restore from file",
+                icon = AppIcons.Upload,
                 onClick = {
                     onDismiss()
                     onRestoreClick()
                 },
-                shape = RoundedCornerShape(22.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .testTag("restore_data_button")
-            ) {
-                Icon(
-                    imageVector = AppIcons.Upload,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Restore from file",
-                    style = MaterialTheme.typography.titleSmall
-                )
-            }
+                modifier = Modifier.testTag("restore_data_button")
+            )
         }
     }
 }
@@ -479,7 +433,7 @@ fun ConfirmRestoreDialog(
                     Text(
                         text = "Backup contains ${payload.summaryText}.",
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     )
@@ -498,7 +452,7 @@ fun ConfirmRestoreDialog(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(24.dp),
                 modifier = Modifier.testTag("confirm_restore_button")
             ) {
                 Text("Replace & restore")

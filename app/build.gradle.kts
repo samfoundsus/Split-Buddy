@@ -1,4 +1,6 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 plugins {
   alias(libs.plugins.android.application)
@@ -8,6 +10,26 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+fun propOrEnv(name: String): String? =
+  (findProperty(name) as String?)?.takeIf { it.isNotBlank() }
+    ?: System.getenv(name)?.takeIf { it.isNotBlank() }
+
+val appVersionName: String = (findProperty("appVersionName") as String?)?.takeIf { it.isNotBlank() } ?: "0.1.0"
+val appVersionCode: Int = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
+val githubRepo: String = (findProperty("githubRepo") as String?)?.trim().orEmpty()
+val buildDate: String = (findProperty("buildDate") as String?)?.takeIf { it.isNotBlank() }
+  ?: LocalDate.now(ZoneOffset.UTC).toString()
+
+val releaseKeystorePath = propOrEnv("KEYSTORE_PATH")
+val releaseKeystorePassword = propOrEnv("KEYSTORE_PASSWORD")
+val releaseKeyAlias = propOrEnv("KEY_ALIAS")
+val releaseKeyPassword = propOrEnv("KEY_PASSWORD")
+val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
+  file(releaseKeystorePath).exists() &&
+  !releaseKeystorePassword.isNullOrBlank() &&
+  !releaseKeyAlias.isNullOrBlank() &&
+  !releaseKeyPassword.isNullOrBlank()
+
 android {
   namespace = "com.samfoundsus.splitbuddy"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
@@ -16,10 +38,13 @@ android {
     applicationId = "com.samfoundsus.splitbuddy"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = appVersionCode
+    versionName = appVersionName
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    buildConfigField("String", "GITHUB_REPO", "\"${githubRepo.replace("\"", "\\\"")}\"")
+    buildConfigField("String", "BUILD_DATE", "\"${buildDate.replace("\"", "\\\"")}\"")
 
     ndk {
       abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -33,18 +58,25 @@ android {
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
   // and updating Android apps in AI Studio.
   signingConfigs {
-    create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
-    }
     create("debugConfig") {
       storeFile = file("${rootDir}/debug.keystore")
       storePassword = "android"
       keyAlias = "androiddebugkey"
       keyPassword = "android"
+    }
+    create("release") {
+      if (hasReleaseSigning) {
+        storeFile = file(releaseKeystorePath!!)
+        storePassword = releaseKeystorePassword
+        keyAlias = releaseKeyAlias
+        keyPassword = releaseKeyPassword
+      } else {
+        val debugCfg = getByName("debugConfig")
+        storeFile = debugCfg.storeFile
+        storePassword = debugCfg.storePassword
+        keyAlias = debugCfg.keyAlias
+        keyPassword = debugCfg.keyPassword
+      }
     }
   }
 
@@ -119,6 +151,7 @@ dependencies {
   implementation(libs.androidx.compose.material3)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.graphics)
+  implementation(libs.androidx.compose.ui.text.google.fonts)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.viewmodel.compose)

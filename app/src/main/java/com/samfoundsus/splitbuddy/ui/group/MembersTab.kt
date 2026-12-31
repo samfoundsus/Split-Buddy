@@ -1,9 +1,5 @@
 package com.samfoundsus.splitbuddy.ui.group
 
-import com.samfoundsus.splitbuddy.ui.components.AppIcons
-
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -21,29 +17,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.samfoundsus.splitbuddy.R
 import com.samfoundsus.splitbuddy.data.CurrencyFormatter
 import com.samfoundsus.splitbuddy.data.MemberEntity
-import com.samfoundsus.splitbuddy.ui.components.EmptyStateIllustrationCard
+import com.samfoundsus.splitbuddy.ui.components.AppIcons
+import com.samfoundsus.splitbuddy.ui.components.CompactEmptyState
+import com.samfoundsus.splitbuddy.ui.components.ExpressiveIconButton
+import com.samfoundsus.splitbuddy.ui.components.GroupedItemPosition
 import com.samfoundsus.splitbuddy.ui.components.MemberAvatar
+import com.samfoundsus.splitbuddy.ui.components.rememberGroupedItemShape
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MembersTab(
     state: GroupUiState.Success,
@@ -58,14 +61,12 @@ fun MembersTab(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 28.dp, bottom = 96.dp),
+                .padding(top = 20.dp, bottom = 32.dp),
             contentAlignment = Alignment.TopCenter
         ) {
-            EmptyStateIllustrationCard(
-                drawableRes = null,
-                fallbackIcon = AppIcons.Groups,
-                title = stringResource(R.string.empty_members_title),
-                body = stringResource(R.string.empty_members_body),
+            CompactEmptyState(
+                icon = AppIcons.Groups,
+                message = stringResource(R.string.empty_members_body),
                 actionLabel = "Add first member",
                 actionIcon = AppIcons.PersonAdd,
                 actionTestTag = "empty_members_add_button",
@@ -77,20 +78,25 @@ fun MembersTab(
 
     val balanceById = state.balances.associateBy { it.member.id }
     val inSelectionMode = selectedMemberIds.isNotEmpty()
+    val haptics = LocalHapticFeedback.current
+    val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        items(
+        itemsIndexed(
             items = state.members,
-            key = { it.id }
-        ) { member ->
+            key = { _, it -> it.id }
+        ) { index, member ->
             val memberBalance = balanceById[member.id]
             val isSelected = selectedMemberIds.contains(member.id)
+            val position = GroupedItemPosition.forIndex(index, state.members.size)
+            val shape = rememberGroupedItemShape(position = position)
             val containerColor = if (isSelected) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
             } else {
                 MaterialTheme.colorScheme.surfaceContainerLow
             }
@@ -101,36 +107,37 @@ fun MembersTab(
             }
 
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = shape,
                 color = containerColor,
                 border = border,
-                tonalElevation = 1.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItem(
-                        fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                        placementSpec = spring(
-                            dampingRatio = 0.8f,
-                            stiffness = Spring.StiffnessMedium
-                        )
+                        fadeInSpec = fadeSpec,
+                        placementSpec = placementSpec
                     )
-                    .clip(RoundedCornerShape(24.dp))
+                    .clip(shape)
                     .combinedClickable(
+                        indication = ripple(),
+                        interactionSource = null,
                         onClick = { onMemberClick(member) },
-                        onLongClick = { onMemberLongClick(member.id) }
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onMemberLongClick(member.id)
+                        }
                     )
                     .testTag("member_card_${member.id}")
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+                        .padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (isSelected) {
                         Box(
                             modifier = Modifier
-                                .size(46.dp)
+                                .size(44.dp)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.primary),
                             contentAlignment = Alignment.Center
@@ -139,14 +146,14 @@ fun MembersTab(
                                 imageVector = AppIcons.CheckCircle,
                                 contentDescription = "Selected",
                                 tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     } else {
                         MemberAvatar(
                             name = member.name,
                             colorIndex = member.colorIndex,
-                            size = 46.dp
+                            size = 44.dp
                         )
                     }
 
@@ -169,22 +176,22 @@ fun MembersTab(
                                         state.group.currencyCode
                                     )
                                 }",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "No expenses yet",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.outline
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         if (member.upiId.isNotBlank()) {
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "UPI: ${member.upiId}",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -193,29 +200,20 @@ fun MembersTab(
                     }
 
                     if (!inSelectionMode) {
-                        IconButton(
+                        ExpressiveIconButton(
                             onClick = { onEditMemberClick(member) },
+                            icon = AppIcons.Edit,
+                            contentDescription = "Edit ${member.name}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.testTag("edit_member_${member.id}")
-                        ) {
-                            Icon(
-                                imageVector = AppIcons.Edit,
-                                contentDescription = "Edit ${member.name}",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-
-                        IconButton(
+                        )
+                        ExpressiveIconButton(
                             onClick = { onDeleteMemberClick(member) },
+                            icon = AppIcons.DeleteOutline,
+                            contentDescription = "Remove ${member.name}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.testTag("delete_member_${member.id}")
-                        ) {
-                            Icon(
-                                imageVector = AppIcons.DeleteOutline,
-                                contentDescription = "Remove ${member.name}",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        )
                     } else {
                         Spacer(modifier = Modifier.width(12.dp))
                     }

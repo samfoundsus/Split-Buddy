@@ -1,10 +1,6 @@
 package com.samfoundsus.splitbuddy.ui.group
 
-import com.samfoundsus.splitbuddy.ui.components.AppIcons
-
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -19,18 +15,21 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,30 +38,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.samfoundsus.splitbuddy.R
 import com.samfoundsus.splitbuddy.data.CurrencyFormatter
-import androidx.compose.foundation.shape.CircleShape
-import com.samfoundsus.splitbuddy.data.MemberEntity
 import com.samfoundsus.splitbuddy.data.MemberBalance
+import com.samfoundsus.splitbuddy.data.MemberEntity
 import com.samfoundsus.splitbuddy.data.ResolvedRate
 import com.samfoundsus.splitbuddy.data.SettlementUiItem
 import com.samfoundsus.splitbuddy.data.SuggestedSettlement
-import com.samfoundsus.splitbuddy.ui.components.EmptyStateIllustrationCard
+import com.samfoundsus.splitbuddy.ui.components.AppIcons
+import com.samfoundsus.splitbuddy.ui.components.CompactEmptyState
+import com.samfoundsus.splitbuddy.ui.components.ExpressiveIconButton
+import com.samfoundsus.splitbuddy.ui.components.GroupedItemPosition
 import com.samfoundsus.splitbuddy.ui.components.MemberAvatar
 import com.samfoundsus.splitbuddy.ui.components.RecordPaymentSheet
+import com.samfoundsus.splitbuddy.ui.components.SectionHeader
 import com.samfoundsus.splitbuddy.ui.components.SpendingBreakdownCard
 import com.samfoundsus.splitbuddy.ui.components.UpiQrSheet
+import com.samfoundsus.splitbuddy.ui.components.rememberGroupedItemShape
 import com.samfoundsus.splitbuddy.ui.theme.LocalBalanceColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BalancesTab(
     state: GroupUiState.Success,
@@ -91,15 +98,13 @@ fun BalancesTab(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 28.dp, bottom = 96.dp),
+                .padding(top = 20.dp, bottom = 32.dp),
             contentAlignment = Alignment.TopCenter
         ) {
             val needMembers = state.members.isEmpty()
-            EmptyStateIllustrationCard(
-                drawableRes = null,
-                fallbackIcon = AppIcons.AccountBalanceWallet,
-                title = stringResource(R.string.empty_balances_title),
-                body = stringResource(R.string.empty_balances_body),
+            CompactEmptyState(
+                icon = AppIcons.AccountBalanceWallet,
+                message = stringResource(R.string.empty_balances_body),
                 actionLabel = if (needMembers) "Add a member" else "Add an expense",
                 actionIcon = if (needMembers) AppIcons.PersonAdd else AppIcons.Add,
                 actionTestTag = "empty_balances_action_button",
@@ -114,18 +119,19 @@ fun BalancesTab(
         ?.coerceAtLeast(1L) ?: 1L
 
     val allSettled = state.suggestedSettlements.isEmpty() && state.expenses.isNotEmpty()
+    val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        // Suggested settlements (fewest payments)
         if (allSettled) {
             item(key = "all_settled_banner") {
                 val balanceColors = LocalBalanceColors.current
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(26.dp),
                     color = balanceColors.positiveContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -144,7 +150,7 @@ fun BalancesTab(
                         )
                         Text(
                             text = "Everyone is all settled up",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleMedium,
                             color = balanceColors.positive
                         )
                     }
@@ -155,116 +161,100 @@ fun BalancesTab(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "Settle up",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
                         text = "${state.suggestedSettlements.size} ${
                             if (state.suggestedSettlements.size == 1) "payment" else "payments"
                         }",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            items(
+            itemsIndexed(
                 items = state.suggestedSettlements,
-                key = { "sug_${it.fromMember.id}_${it.toMember.id}_${it.amountMinor}" }
-            ) { suggestion ->
+                key = { _, it -> "sug_${it.fromMember.id}_${it.toMember.id}_${it.amountMinor}" }
+            ) { index, suggestion ->
                 SuggestedSettlementCard(
                     suggestion = suggestion,
                     currencyCode = state.group.currencyCode,
+                    position = GroupedItemPosition.forIndex(index, state.suggestedSettlements.size),
                     onQrClick = { activeQrSuggestion = suggestion },
                     onMarkPaidClick = { activeSuggestion = suggestion },
                     modifier = Modifier.animateItem(
-                        fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                        placementSpec = spring(
-                            dampingRatio = 0.8f,
-                            stiffness = Spring.StiffnessMedium
-                        )
+                        fadeInSpec = fadeSpec,
+                        placementSpec = placementSpec
                     )
                 )
             }
         }
 
-        // Spending breakdown chart (Category / Member toggle)
         if (state.expenses.isNotEmpty()) {
             item(key = "spending_breakdown_chart") {
+                Spacer(modifier = Modifier.height(21.dp))
                 SpendingBreakdownCard(
                     expenses = state.expenses,
                     balances = state.balances,
                     currencyCode = state.group.currencyCode,
-                    totalSpendMinor = state.totalSpendMinor,
-                    modifier = Modifier.padding(top = 4.dp)
+                    totalSpendMinor = state.totalSpendMinor
                 )
             }
         }
 
-        // Member Balances section
         item(key = "member_balances_header") {
-            Text(
-                text = "Member balances",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp)
-            )
+            Spacer(modifier = Modifier.height(21.dp))
+            SectionHeader(text = "Member balances")
         }
 
-        items(
+        itemsIndexed(
             items = state.balances,
-            key = { it.member.id }
-        ) { balance ->
+            key = { _, it -> it.member.id }
+        ) { index, balance ->
             BalanceCard(
                 balance = balance,
                 currencyCode = state.group.currencyCode,
                 maxAbsBalance = maxAbsBalance,
+                position = GroupedItemPosition.forIndex(index, state.balances.size),
                 modifier = Modifier.animateItem(
-                    fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    placementSpec = spring(
-                        dampingRatio = 0.8f,
-                        stiffness = Spring.StiffnessMedium
-                    )
+                    fadeInSpec = fadeSpec,
+                    placementSpec = placementSpec
                 )
             )
         }
 
-        // Payment history section
         if (state.settlementHistory.isNotEmpty()) {
             item(key = "payment_history_header") {
-                Text(
-                    text = "Payment history",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp)
-                )
+                Spacer(modifier = Modifier.height(21.dp))
+                SectionHeader(text = "Payment history")
             }
 
-            items(
+            itemsIndexed(
                 items = state.settlementHistory,
-                key = { "hist_${it.settlement.id}" }
-            ) { item ->
+                key = { _, it -> "hist_${it.settlement.id}" }
+            ) { index, item ->
                 val isSelected = selectedSettlementIds.contains(item.settlement.id)
                 SettlementHistoryCard(
                     item = item,
                     currencyCode = state.group.currencyCode,
+                    position = GroupedItemPosition.forIndex(index, state.settlementHistory.size),
                     isSelected = isSelected,
                     inSelectionMode = selectedSettlementIds.isNotEmpty(),
                     onClick = { onSettlementClick(item.settlement.id) },
                     onLongClick = { onSettlementLongClick(item.settlement.id) },
                     onUndoClick = { onUndoPayment(item) },
                     modifier = Modifier.animateItem(
-                        fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                        placementSpec = spring(
-                            dampingRatio = 0.8f,
-                            stiffness = Spring.StiffnessMedium
-                        )
+                        fadeInSpec = fadeSpec,
+                        placementSpec = placementSpec
                     )
                 )
             }
@@ -311,14 +301,15 @@ fun BalancesTab(
 private fun SuggestedSettlementCard(
     suggestion: SuggestedSettlement,
     currencyCode: String,
+    position: GroupedItemPosition,
     onQrClick: () -> Unit,
     onMarkPaidClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val shape = rememberGroupedItemShape(position = position)
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
             .testTag("settlement_suggestion_${suggestion.fromMember.id}_${suggestion.toMember.id}")
@@ -326,7 +317,7 @@ private fun SuggestedSettlementCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 10.dp, top = 14.dp, bottom = 14.dp),
+                .padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -336,7 +327,7 @@ private fun SuggestedSettlementCard(
                 ) {
                     Text(
                         text = suggestion.fromMember.name,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -350,40 +341,38 @@ private fun SuggestedSettlementCard(
                     )
                     Text(
                         text = suggestion.toMember.name,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                 }
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = CurrencyFormatter.formatMinor(suggestion.amountMinor, currencyCode),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
 
-            IconButton(
+            ExpressiveIconButton(
                 onClick = onQrClick,
+                icon = AppIcons.QrCode2,
+                contentDescription = "Show UPI QR code",
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.testTag("upi_qr_${suggestion.fromMember.id}_${suggestion.toMember.id}")
-            ) {
-                Icon(
-                    imageVector = AppIcons.QrCode2,
-                    contentDescription = "Show UPI QR code",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            )
+
+            Spacer(modifier = Modifier.width(4.dp))
 
             FilledTonalButton(
                 onClick = onMarkPaidClick,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(24.dp),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("mark_paid_${suggestion.fromMember.id}_${suggestion.toMember.id}")
             ) {
                 Text(
@@ -400,6 +389,7 @@ private fun SuggestedSettlementCard(
 private fun SettlementHistoryCard(
     item: SettlementUiItem,
     currencyCode: String,
+    position: GroupedItemPosition,
     isSelected: Boolean,
     inSelectionMode: Boolean,
     onClick: () -> Unit,
@@ -407,12 +397,13 @@ private fun SettlementHistoryCard(
     onUndoClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptics = LocalHapticFeedback.current
     val dateFormatter = remember { SimpleDateFormat("MMM d", Locale.getDefault()) }
     val dateLabel = remember(item.settlement.dateMillis) {
         dateFormatter.format(Date(item.settlement.dateMillis))
     }
     val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
     } else {
         MaterialTheme.colorScheme.surfaceContainerLow
     }
@@ -421,25 +412,30 @@ private fun SettlementHistoryCard(
     } else {
         null
     }
+    val shape = rememberGroupedItemShape(position = position)
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = shape,
         color = containerColor,
         border = border,
-        tonalElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(shape)
             .combinedClickable(
+                indication = ripple(),
+                interactionSource = null,
                 onClick = onClick,
-                onLongClick = onLongClick
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                }
             )
             .testTag("payment_history_${item.settlement.id}")
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isSelected) {
@@ -465,7 +461,7 @@ private fun SettlementHistoryCard(
                 val toName = item.toMember?.name ?: "Member"
                 Text(
                     text = "$fromName paid $toName",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -493,23 +489,19 @@ private fun SettlementHistoryCard(
 
             Text(
                 text = CurrencyFormatter.formatMinor(item.settlement.amountMinor, currencyCode),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
                 color = LocalBalanceColors.current.positive
             )
 
             if (!inSelectionMode) {
-                IconButton(
+                ExpressiveIconButton(
                     onClick = onUndoClick,
+                    icon = AppIcons.Undo,
+                    contentDescription = "Undo payment",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("undo_payment_${item.settlement.id}")
-                ) {
-                    Icon(
-                        imageVector = AppIcons.Undo,
-                        contentDescription = "Undo payment",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                )
             } else {
                 Spacer(modifier = Modifier.width(12.dp))
             }
@@ -517,11 +509,13 @@ private fun SettlementHistoryCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BalanceCard(
     balance: MemberBalance,
     currencyCode: String,
     maxAbsBalance: Long,
+    position: GroupedItemPosition,
     modifier: Modifier = Modifier
 ) {
     val balanceColors = LocalBalanceColors.current
@@ -548,17 +542,14 @@ private fun BalanceCard(
         .coerceIn(0f, 1f)
     val animatedFraction by animateFloatAsState(
         targetValue = targetFraction,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "balanceBarFraction"
     )
+    val shape = rememberGroupedItemShape(position = position)
 
     Surface(
-        shape = RoundedCornerShape(26.dp),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
             .testTag("balance_card_${balance.member.id}")
@@ -566,7 +557,7 @@ private fun BalanceCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .padding(horizontal = 18.dp, vertical = 14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -575,7 +566,7 @@ private fun BalanceCard(
                 MemberAvatar(
                     name = balance.member.name,
                     colorIndex = balance.member.colorIndex,
-                    size = 46.dp
+                    size = 44.dp
                 )
 
                 Spacer(modifier = Modifier.width(14.dp))
@@ -588,7 +579,7 @@ private fun BalanceCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     val paidStr = CurrencyFormatter.formatMinor(balance.totalPaidMinor, currencyCode)
                     val shareStr = CurrencyFormatter.formatMinor(balance.totalShareMinor, currencyCode)
                     Text(
@@ -607,7 +598,7 @@ private fun BalanceCard(
                     color = pillContainer
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalAlignment = Alignment.End
                     ) {
                         Text(
@@ -617,20 +608,20 @@ private fun BalanceCard(
                                 includePlusSign = true
                             ),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = accentColor
                         )
                         Text(
                             text = statusLabel,
                             style = MaterialTheme.typography.labelSmall,
-                            color = accentColor.copy(alpha = 0.85f)
+                            color = accentColor
                         )
                     }
                 }
             }
 
             if (balance.netBalanceMinor != 0L) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

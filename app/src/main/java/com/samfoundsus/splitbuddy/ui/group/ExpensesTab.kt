@@ -1,9 +1,5 @@
 package com.samfoundsus.splitbuddy.ui.group
 
-import com.samfoundsus.splitbuddy.ui.components.AppIcons
-
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -20,20 +16,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,14 +42,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.samfoundsus.splitbuddy.R
 import com.samfoundsus.splitbuddy.data.CurrencyFormatter
 import com.samfoundsus.splitbuddy.data.ExpenseCategory
 import com.samfoundsus.splitbuddy.data.ExpenseUiItem
 import com.samfoundsus.splitbuddy.data.SplitMode
-import com.samfoundsus.splitbuddy.ui.components.EmptyStateIllustrationCard
+import com.samfoundsus.splitbuddy.ui.components.AppIcons
+import com.samfoundsus.splitbuddy.ui.components.CompactEmptyState
 import com.samfoundsus.splitbuddy.ui.components.ExpenseCategoryBadge
+import com.samfoundsus.splitbuddy.ui.components.ExpressiveChip
+import com.samfoundsus.splitbuddy.ui.components.GroupedItemPosition
 import com.samfoundsus.splitbuddy.ui.components.SpringClickableCard
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -70,6 +68,7 @@ enum class ExpenseDateFilter(val label: String) {
     THIS_MONTH("This month")
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpensesTab(
     state: GroupUiState.Success,
@@ -92,24 +91,22 @@ fun ExpensesTab(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 12.dp, bottom = 96.dp),
+                .padding(top = 12.dp, bottom = 32.dp),
             contentAlignment = Alignment.TopCenter
         ) {
             if (state.members.isEmpty()) {
-                EmptyStateIllustrationCard(
-                    drawableRes = R.drawable.img_empty_expenses,
-                    title = "Add members first",
-                    body = "Once you add the people in this group, you can log expenses and split them equally.",
+                CompactEmptyState(
+                    icon = AppIcons.PersonAdd,
+                    message = "Add people to this group before logging expenses.",
                     actionLabel = "Add a member",
                     actionIcon = AppIcons.PersonAdd,
                     actionTestTag = "empty_expenses_add_member_button",
                     onAction = onAddMemberClick
                 )
             } else {
-                EmptyStateIllustrationCard(
-                    drawableRes = R.drawable.img_empty_expenses,
-                    title = stringResource(R.string.empty_expenses_title),
-                    body = stringResource(R.string.empty_expenses_body),
+                CompactEmptyState(
+                    icon = AppIcons.ReceiptLong,
+                    message = stringResource(R.string.empty_expenses_body),
                     actionLabel = "Add first expense",
                     actionIcon = AppIcons.Add,
                     actionTestTag = "empty_expenses_add_button",
@@ -149,17 +146,20 @@ fun ExpensesTab(
         state.members.firstOrNull { it.id == filterMemberId }?.name
     }
 
+    val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         item(key = "expense_search_filters") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search expenses...") },
+                    placeholder = { Text("Search expenses") },
                     leadingIcon = {
                         Icon(
                             imageVector = AppIcons.Search,
@@ -179,11 +179,11 @@ fun ExpensesTab(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(24.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -197,32 +197,19 @@ fun ExpensesTab(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Member filter
                     Box {
-                        FilterChip(
+                        ExpressiveChip(
+                            label = selectedMemberName ?: "Member",
                             selected = filterMemberId != null,
+                            leadingIcon = AppIcons.Person,
                             onClick = { showMemberMenu = true },
-                            label = { Text(selectedMemberName ?: "Member") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = AppIcons.Person,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("filter_member_chip")
+                            testTag = "filter_member_chip"
                         )
                         DropdownMenu(
                             expanded = showMemberMenu,
                             onDismissRequest = { showMemberMenu = false },
-                            shape = RoundedCornerShape(18.dp)
+                            shape = RoundedCornerShape(20.dp),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                         ) {
                             DropdownMenuItem(
                                 text = { Text("All members") },
@@ -243,32 +230,19 @@ fun ExpensesTab(
                         }
                     }
 
-                    // Category filter
                     Box {
-                        FilterChip(
+                        ExpressiveChip(
+                            label = filterCategory?.label ?: "Category",
                             selected = filterCategory != null,
+                            leadingIcon = AppIcons.Category,
                             onClick = { showCategoryMenu = true },
-                            label = { Text(filterCategory?.label ?: "Category") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = AppIcons.Category,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("filter_category_chip")
+                            testTag = "filter_category_chip"
                         )
                         DropdownMenu(
                             expanded = showCategoryMenu,
                             onDismissRequest = { showCategoryMenu = false },
-                            shape = RoundedCornerShape(18.dp)
+                            shape = RoundedCornerShape(20.dp),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                         ) {
                             DropdownMenuItem(
                                 text = { Text("All categories") },
@@ -289,32 +263,19 @@ fun ExpensesTab(
                         }
                     }
 
-                    // Date filter
                     Box {
-                        FilterChip(
+                        ExpressiveChip(
+                            label = if (filterDate == ExpenseDateFilter.ALL) "Date" else filterDate.label,
                             selected = filterDate != ExpenseDateFilter.ALL,
+                            leadingIcon = AppIcons.CalendarToday,
                             onClick = { showDateMenu = true },
-                            label = { Text(if (filterDate == ExpenseDateFilter.ALL) "Date" else filterDate.label) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = AppIcons.CalendarToday,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("filter_date_chip")
+                            testTag = "filter_date_chip"
                         )
                         DropdownMenu(
                             expanded = showDateMenu,
                             onDismissRequest = { showDateMenu = false },
-                            shape = RoundedCornerShape(18.dp)
+                            shape = RoundedCornerShape(20.dp),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                         ) {
                             ExpenseDateFilter.entries.forEach { df ->
                                 DropdownMenuItem(
@@ -342,16 +303,15 @@ fun ExpensesTab(
                         }
                     }
                 }
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
 
         if (filteredExpenses.isEmpty()) {
             item(key = "no_filter_matches") {
-                EmptyStateIllustrationCard(
-                    drawableRes = null,
-                    fallbackIcon = AppIcons.SearchOff,
-                    title = "No matching expenses",
-                    body = "Try clearing a filter or searching for a different description.",
+                CompactEmptyState(
+                    icon = AppIcons.SearchOff,
+                    message = "No expenses match your filters.",
                     actionLabel = "Clear filters",
                     actionTestTag = "clear_expense_filters_button",
                     onAction = {
@@ -363,24 +323,23 @@ fun ExpensesTab(
                 )
             }
         } else {
-            items(
+            itemsIndexed(
                 items = filteredExpenses,
-                key = { it.expense.id }
-            ) { item ->
+                key = { _, item -> item.expense.id }
+            ) { index, item ->
                 val isSelected = selectedExpenseIds.contains(item.expense.id)
+                val position = GroupedItemPosition.forIndex(index, filteredExpenses.size)
                 ExpenseCard(
                     item = item,
                     currencyCode = state.group.currencyCode,
+                    position = position,
                     isSelected = isSelected,
                     onClick = { onExpenseClick(item.expense.id) },
                     onLongClick = { onExpenseLongClick(item.expense.id) },
                     modifier = Modifier.animateItem(
-                        fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                        placementSpec = spring(
-                            dampingRatio = 0.8f,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        fadeOutSpec = spring(stiffness = Spring.StiffnessMedium)
+                        fadeInSpec = fadeSpec,
+                        placementSpec = placementSpec,
+                        fadeOutSpec = fadeSpec
                     )
                 )
             }
@@ -410,6 +369,7 @@ private fun matchesDateFilter(dateMillis: Long, filter: ExpenseDateFilter, now: 
 private fun ExpenseCard(
     item: ExpenseUiItem,
     currencyCode: String,
+    position: GroupedItemPosition,
     isSelected: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -421,7 +381,7 @@ private fun ExpenseCard(
     }
 
     val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
     } else {
         MaterialTheme.colorScheme.surfaceContainerLow
     }
@@ -435,7 +395,7 @@ private fun ExpenseCard(
         onClick = onClick,
         onLongClick = onLongClick,
         border = border,
-        shape = RoundedCornerShape(24.dp),
+        position = position,
         containerColor = containerColor,
         modifier = modifier
             .fillMaxWidth()
@@ -451,7 +411,7 @@ private fun ExpenseCard(
                 if (isSelected) {
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center
@@ -460,7 +420,7 @@ private fun ExpenseCard(
                             imageVector = AppIcons.CheckCircle,
                             contentDescription = "Selected",
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(26.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 } else {
@@ -488,11 +448,11 @@ private fun ExpenseCard(
                             imageVector = AppIcons.AttachFile,
                             contentDescription = "Has receipt photo",
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 val payerName = item.paidBy?.name ?: "Someone"
                 val splitText = if (item.participantCount == 1) {
                     "for 1 person"
@@ -501,7 +461,7 @@ private fun ExpenseCard(
                 }
                 Text(
                     text = "Paid by $payerName • $splitText",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -518,8 +478,8 @@ private fun ExpenseCard(
                 }.joinToString(" • ")
                 Text(
                     text = metaLine,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -529,7 +489,7 @@ private fun ExpenseCard(
                 Text(
                     text = CurrencyFormatter.formatMinor(item.expense.amountMinor, currencyCode),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
@@ -542,7 +502,7 @@ private fun ExpenseCard(
                 }
                 Text(
                     text = modeCaption,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
             }

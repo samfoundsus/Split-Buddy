@@ -1,20 +1,14 @@
 package com.samfoundsus.splitbuddy.ui.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,12 +16,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -56,6 +50,7 @@ import com.samfoundsus.splitbuddy.data.ExpenseCategory
 import com.samfoundsus.splitbuddy.data.ExpenseUiItem
 import com.samfoundsus.splitbuddy.data.MemberBalance
 import com.samfoundsus.splitbuddy.data.SpendingChartSlice
+import com.samfoundsus.splitbuddy.ui.theme.LocalAnimationsEnabled
 
 fun expenseCategoryIcon(category: ExpenseCategory): ImageVector = when (category) {
     ExpenseCategory.FOOD -> AppIcons.Restaurant
@@ -73,6 +68,7 @@ private enum class BreakdownMode(val label: String) {
     Member("By member")
 }
 
+// User-chosen swatch palette for distinguishing members in charts
 private val memberSlicePalette = listOf(
     0xFF00696B,
     0xFFD96B43,
@@ -84,6 +80,7 @@ private val memberSlicePalette = listOf(
     0xFF5B6D6D
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SpendingBreakdownCard(
     expenses: List<ExpenseUiItem>,
@@ -95,6 +92,7 @@ fun SpendingBreakdownCard(
     if (expenses.isEmpty() || totalSpendMinor <= 0L) return
 
     var mode by remember { mutableStateOf(BreakdownMode.Category) }
+    val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
 
     val categorySlices = remember(expenses) {
         expenses.groupBy { it.category }
@@ -112,7 +110,7 @@ fun SpendingBreakdownCard(
     val memberSlices = remember(balances) {
         balances.filter { it.totalPaidMinor > 0L }
             .sortedByDescending { it.totalPaidMinor }
-            .mapIndexed { idx, bal ->
+            .map { bal ->
                 SpendingChartSlice(
                     label = bal.member.name,
                     amountMinor = bal.totalPaidMinor,
@@ -122,9 +120,8 @@ fun SpendingBreakdownCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
             .testTag("spending_breakdown_card")
@@ -135,85 +132,25 @@ fun SpendingBreakdownCard(
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Spending breakdown",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+            Text(
+                text = "Spending breakdown",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
 
-            // Spring-sliding pill toggle
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-            ) {
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(4.dp)
-                ) {
-                    val slotWidth = maxWidth / 2
-                    val offset by animateDpAsState(
-                        targetValue = slotWidth * mode.ordinal,
-                        animationSpec = spring(
-                            dampingRatio = 0.8f,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        label = "breakdownModeOffset"
-                    )
-                    Box(
-                        modifier = Modifier
-                            .offset(x = offset)
-                            .width(slotWidth)
-                            .fillMaxHeight()
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surface)
-                    )
-                    Row(modifier = Modifier.fillMaxSize()) {
-                        BreakdownMode.entries.forEach { tab ->
-                            val selected = tab == mode
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .clip(CircleShape)
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                        onClick = { mode = tab }
-                                    )
-                                    .testTag("chart_toggle_${tab.name.lowercase()}"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = tab.label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            ExpressiveConnectedSegmentedControl(
+                items = BreakdownMode.entries,
+                selectedItem = mode,
+                label = { it.label },
+                onItemSelected = { mode = it },
+                testTagPrefix = "chart_toggle",
+                itemKey = { it.name.lowercase() }
+            )
 
             AnimatedContent(
                 targetState = mode,
                 transitionSpec = {
-                    fadeIn(spring(stiffness = Spring.StiffnessMedium)) togetherWith
-                        fadeOut(spring(stiffness = Spring.StiffnessHigh))
+                    fadeIn(effectsSpec) togetherWith fadeOut(effectsSpec)
                 },
                 label = "chartContent"
             ) { activeMode ->
@@ -262,14 +199,14 @@ fun SpendingBreakdownCard(
                                     )
                                     Text(
                                         text = "$pct%",
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(end = 8.dp)
                                     )
                                     Text(
                                         text = CurrencyFormatter.formatMinor(slice.amountMinor, currencyCode),
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
@@ -297,6 +234,7 @@ fun SpendingBreakdownCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DonutChart(
     slices: List<SpendingChartSlice>,
@@ -304,15 +242,13 @@ private fun DonutChart(
     currencyCode: String,
     centerSubtitle: String
 ) {
-    var revealed by remember(slices) { mutableStateOf(false) }
-    LaunchedEffect(slices) { revealed = true }
+    val animationsEnabled = LocalAnimationsEnabled.current
+    var revealed by remember(slices) { mutableStateOf(!animationsEnabled) }
+    LaunchedEffect(slices, animationsEnabled) { revealed = true }
 
     val sweepProgress by animateFloatAsState(
         targetValue = if (revealed) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = 0.85f,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
         label = "donutSweepProgress"
     )
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -366,7 +302,7 @@ private fun DonutChart(
             Text(
                 text = CurrencyFormatter.formatMinor(totalMinor, currencyCode),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
@@ -381,16 +317,16 @@ fun ExpenseCategoryBadge(
 ) {
     val accent = Color(category.colorHex)
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = accent.copy(alpha = 0.14f),
-        modifier = modifier.size(46.dp)
+        modifier = modifier.size(44.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = expenseCategoryIcon(category),
                 contentDescription = category.label,
                 tint = accent,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
     }
